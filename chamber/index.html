@@ -56,7 +56,7 @@ a{color:#b7e7c4}
 .vote-track{height:7px;background:#2c3f33;border-radius:8px;overflow:hidden}
 .vote-fill{width:0;height:100%;transition:width .92s cubic-bezier(.2,.65,.3,1)}
 .stage.division-open .tip{left:auto;right:16px}
-#seat-source{display:block;font-size:11px;margin-top:5px}
+#seat-source,#seat-source2{display:block;font-size:11px;margin-top:5px}
 @media(prefers-reduced-motion:reduce){.vote-fill{transition:none}}
 @media(max-width:610px){
   #division-panel{top:58px;left:8px;width:min(calc(100% - 16px),355px);max-height:42%;padding:8px}
@@ -72,7 +72,7 @@ a{color:#b7e7c4}
 <button id="fullscreen" aria-pressed="false">⛶ Full screen</button>
 <div class="tip" id="tip" hidden></div>
 <div id="programme" aria-label="Find a front-bench member" hidden></div>
-<aside id="selection" aria-live="polite" hidden><strong id="member"></strong><small id="seatinfo"></small><a id="seat-source" target="_blank" rel="noopener noreferrer" hidden>Read the report</a><button id="profile">Open MP profile</button></aside>
+<aside id="selection" aria-live="polite" hidden><strong id="member"></strong><small id="seatinfo"></small><a id="seat-source" target="_blank" rel="noopener noreferrer" hidden>Read the source</a><a id="seat-source2" target="_blank" rel="noopener noreferrer" hidden>Compare another report</a><button id="profile">Open MP profile</button></aside>
 <section id="division-panel" aria-label="Delimitation votes and attendance" hidden>
 <h2>Delimitation · Lok Sabha</h2>
 <nav aria-label="Delimitation details">
@@ -282,11 +282,14 @@ function showMember(seat){
   const evidence=divisionOpen && divisionMotion==="dec-final" && memberEvidence.get(seat.id);
   const source=byId("seat-source");
   source.hidden=!evidence;
+  const source2=byId("seat-source2");
+  source2.hidden=!evidence?.[5];
   byId("profile").hidden=Boolean(evidence && evidence[2]==="vacancy");
   if (evidence) {
     byId("member").textContent=evidence[1];
     byId("seatinfo").textContent=seat.name+" · "+DELIMITATION.categories[evidence[2]].label+". "+evidence[3];
     source.href=DELIMITATION.reports[evidence[4]];
+    if(evidence[5])source2.href=DELIMITATION.reports[evidence[5]];
   } else if (divisionOpen) {
     byId("seatinfo").textContent=seat.name+" · Individual record unavailable in this view.";
   } else {
@@ -403,7 +406,7 @@ function renderBallot(){
   citation(divisionMotion==="apr"?"Read April proceedings":"Read Lok Sabha proceedings",
     divisionMotion==="apr"?DELIMITATION.april:DELIMITATION.bulletin,sources);
   if(divisionMotion!=="dec-final")return;
-  node("p","One abstention was also reported. Coloured chairs show named published reports. Grey means individual evidence unavailable.");
+  node("p","One abstention was also reported. The official bulletin publishes totals. Coloured chairs mark 21 named cases from public statements and reporting checked on 2 Dec 2026. Grey means individual evidence unavailable.");
   choose("Highlight reported member status",[["all","All reported statuses"],...Object.entries(DELIMITATION.categories).map(([id,item])=>[id,item.label])],
     divisionCategory,value=>{divisionCategory=value;renderDivision();refreshSelected();});
   const disclosure=node("details");disclosure.open=true;
