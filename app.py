@@ -12,6 +12,28 @@ ROOT = Path(__file__).resolve().parent
 st.set_page_config(page_title="Lok Sabha Simulator", page_icon="🏛️", layout="wide")
 chamber = declare_component("lok_sabha_chamber", path=str(ROOT / "chamber"))
 HOUSE = ("NDA", "Others", "INDIA")
+# Selected placements from the November/December 2024 division-number circulars.
+# Order follows the front benches from the sides of the dais toward the centre.
+BENCHES = (
+    ("Uttar_Pradesh-77", 1, 1, "Narendra Modi"),
+    ("Uttar_Pradesh-35", 1, 2, "Rajnath Singh"),
+    ("Gujarat-6", 1, 3, "Amit Shah"),
+    ("Maharashtra-10", 1, 4, "Nitin Gadkari"),
+    ("Karnataka-11", 1, 6, "Pralhad Joshi"),
+    ("Arunachal_Pradesh-1", 1, 7, "Kiren Rijiju"),
+    ("Maharashtra-26", 1, 8, "Piyush Goyal"),
+    ("Odisha-3", 1, 9, "Dharmendra Pradhan"),
+    ("Assam-13", 1, 10, "Sarbananda Sonowal"),
+    ("Uttar_Pradesh-36", 1, 498, "Rahul Gandhi"),
+    ("Kerala-15", 1, 497, "K. C. Venugopal"),
+    ("West_Bengal-24", 1, 354, "Sudip Bandyopadhyay"),
+    ("Uttar_Pradesh-42", 1, 355, "Akhilesh Yadav"),
+    ("Tamil_Nadu-5", 1, None, "T. R. Baalu"),
+    ("Tamil_Nadu-19", 1, None, "A. Raja"),
+    ("Uttar_Pradesh-54", 2, 357, "Awadhesh Prasad"),
+    ("Uttar_Pradesh-21", 2, 358, "Dimple Yadav"),
+)
+BENCH_BY_ID = {sid: (row, division, name) for sid, row, division, name in BENCHES}
 FIXED = {"NDA":"#f2a64a", "INDIA":"#67c5de", "Others":"#b9a5cc",
          "BJP":"#f3a143", "INC":"#60bcea", "SP":"#ec6373", "TMC":"#85cf8b",
          "DMK":"#c9708d", "TDP":"#f6d94d", "JD(U)":"#b1cf61", "Independent":"#a9a9a4"}
@@ -57,7 +79,7 @@ for column, (label, value) in zip(st.columns(5),
         [("Seats",len(seats)),("Full-house majority",len(seats)//2+1),
          ("NDA",alliances["NDA"]),("INDIA",alliances["INDIA"]),("Others",alliances["Others"])]):
     column.metric(label,value)
-st.caption("Alliance totals reflect the chosen 2024 counting-day classification. Chair positions are illustrated.")
+st.caption("June 2024 election roster. Selected bench placements follow the late-2024 seating circulars. Other chairs are arranged by bloc.")
 
 left, middle, right = st.columns([1, 1, 1.15])
 mode = left.radio("Seat colours",["Party","Alliance"],horizontal=True)
@@ -77,7 +99,7 @@ selection = st.selectbox("MP directory · search by name or constituency",
 legend = " &ensp; ".join(f'<span style="color:{palette[k]}">●</span> {k} {v}' for k,v in counts.most_common(8))
 st.markdown(legend, unsafe_allow_html=True)
 st.caption(f"{len(matches)} of {len(seats)} chairs match the chamber filters.")
-chamber(seats=seats,mode=mode,colours=palette,visible=matches,selected=selection,
+chamber(seats=seats,benches=BENCHES,mode=mode,colours=palette,visible=matches,selected=selection,
         key="chamber_floor",on_change=chair_clicked,default=None)
 
 with st.expander("Seat breakdown"):
@@ -133,7 +155,11 @@ def activity_panel(seat):
 
 if selection:
     seat = by_id[selection]
-    st.header(seat["mp"])
+    st.header(seat["mp"], anchor="mp-profile")
+    if selection in BENCH_BY_ID:
+        row, division, _ = BENCH_BY_ID[selection]
+        detail = "Front bench" if row == 1 else f"Row {row}"
+        st.caption(f"{detail} · Division seat {division}" if division else detail)
     st.caption(f'{seat["name"]} · {seat["state"]} · Constituency {seat["no"]} · {seat["party"]} · {seat["alliance"]}')
     if seat["votes"] is None:
         st.write("Elected unopposed in 2024.")
