@@ -6,13 +6,37 @@
 <title>Lok Sabha Simulator</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;background:#101814;color:#eef4ec;font:14px system-ui,sans-serif}
-.stage{position:relative;height:clamp(455px,68vh,650px);border:1px solid #34493c;border-radius:20px;overflow:hidden;background:#121c17}
+.stage{position:relative;height:clamp(530px,var(--room-height,74vh),850px);border:1px solid #34493c;border-radius:20px;overflow:hidden;background:#121c17}
 canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
-.hud{position:absolute;top:17px;left:18px;pointer-events:none;color:#d5e4d8;font-size:12px}.hud strong{letter-spacing:.13em;color:#f4d5a4}
-.controls{position:absolute;bottom:14px;right:14px;display:flex;gap:6px}
-button,select{background:#192822;color:#efeee4;border:1px solid #54705e;border-radius:9px;padding:8px 11px;font:inherit;cursor:pointer}
+[hidden]{display:none!important}
+.stage:fullscreen{height:100dvh;width:100vw;border:0;border-radius:0}
+.stage.theatre{height:var(--theatre-height,780px)}
+.hud{position:absolute;top:19px;left:21px;pointer-events:none;color:#d5e4d8;font-size:12px;max-width:48%}
+.hud strong{display:block;letter-spacing:.14em;color:#f4d5a4;margin-bottom:4px}
+#fullscreen{position:absolute;top:15px;right:16px;background:#e5bd81;color:#171d16;border-color:#f3d59e;font-weight:700}
+.controls{position:absolute;bottom:15px;left:16px;right:16px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;pointer-events:none}
+.controls button{pointer-events:auto}
+button,select{background:#17251fee;color:#efeee4;border:1px solid #59715f;border-radius:9px;padding:8px 11px;font:inherit;cursor:pointer}
 button:hover,button:focus-visible{background:#365444;outline:2px solid #c9a971}
-.tip{position:absolute;bottom:17px;left:17px;background:#101814eb;border:1px solid #526957;padding:8px 12px;border-radius:10px;pointer-events:none;max-width:55%;font-size:12px}
+button[aria-pressed=true]{border-color:#edc894;color:#ffe1a8}
+.tip{position:absolute;top:68px;left:20px;background:#101814ed;border:1px solid #526957;padding:8px 12px;border-radius:10px;pointer-events:none;max-width:53%;font-size:12px}
+#programme{position:absolute;bottom:65px;left:17px;display:flex;gap:5px;flex-wrap:wrap;max-width:min(560px,60%)}
+#programme button{font-size:12px;padding:6px 9px}
+#selection{position:absolute;bottom:64px;right:17px;width:min(265px,39%);padding:12px;border-radius:12px;background:#101c16f2;border:1px solid #7e745a;box-shadow:0 6px 25px #0007}
+#selection strong,#selection small{display:block;margin-bottom:5px}
+#selection small{color:#c1d5c5;line-height:1.4}
+#selection button{margin-top:5px;font-size:12px}
+@media(max-width:610px){
+  .stage{height:clamp(490px,var(--room-height,75vh),670px)}
+  .hud{top:15px;left:12px;font-size:10px}
+  #fullscreen{top:10px;right:10px;font-size:12px}
+  .controls{bottom:10px;left:8px;right:8px}
+  .controls button{font-size:11px;padding:7px}
+  #programme{left:9px;bottom:84px;max-width:95%}
+  #programme button{font-size:10px;padding:5px}
+  #selection{right:9px;bottom:128px;width:min(205px,67%);padding:8px}
+  .tip{left:10px}
+}
 #offline{max-width:1180px;margin:auto;padding:24px}#offline h1{font-size:clamp(30px,6vw,52px);margin:.18em 0}#offline p{color:#b2c7b8}
 #offline header{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:15px 0}#offline header label{display:grid;gap:5px}
 #detail{border:1px solid #34493c;border-radius:14px;margin-top:15px;padding:14px;font-size:16px}
@@ -23,9 +47,16 @@ a{color:#b7e7c4}
 <div id="offline" hidden><small>18TH LOK SABHA · 2024 ELECTION SNAPSHOT</small><h1>Lok Sabha Simulator</h1><p>Orbit the floor, pick a chair, or find an MP in the directory.</p><header><label>Seat colours <select id="mode"><option>Party</option><option>Alliance</option></select></label><label>MP directory <select id="directory"></select></label></header><div id="mount"></div><section id="detail" aria-live="polite"></section></div>
 <div class="stage" id="stage">
 <canvas id="room" aria-label="Interactive Lok Sabha chamber. Use the MP directory to select a seat with a keyboard."></canvas>
-<div class="hud"><strong>THE CHAMBER</strong><br>Drag to orbit · Scroll or use +/− to zoom</div>
+<div class="hud"><strong>LOK SABHA CHAMBER</strong>Drag to orbit · Scroll to zoom · Pick a chair</div>
+<button id="fullscreen" aria-pressed="false">⛶ Full screen</button>
 <div class="tip" id="tip" hidden></div>
-<div class="controls"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Reset view</button></div>
+<div id="programme" aria-label="Find a front-bench member" hidden></div>
+<aside id="selection" aria-live="polite" hidden><strong id="member"></strong><small id="seatinfo"></small><button id="profile">Open MP profile</button></aside>
+<div class="controls">
+<button id="front" aria-pressed="false">Front benches</button><button id="overhead" aria-pressed="false">Overhead</button>
+<button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button>
+<button id="reset" aria-pressed="true">Whole chamber</button><button id="replay">Replay fly-in</button>
+</div>
 </div>
 <script>
 "use strict";
@@ -34,27 +65,59 @@ const canvas = document.querySelector("#room");
 const context = canvas.getContext("2d");
 const stage = document.querySelector("#stage");
 const tip = document.querySelector("#tip");
+if (!embedded) stage.style.setProperty("--room-height", Math.round(screen.availHeight*.76)+"px");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const send = (type, payload) => parent.postMessage({isStreamlitMessage:true,type,...payload}, "*");
 const byId = id => document.getElementById(id);
-const vertices = [];
-for (let row = 0; row < 15; row++) {
-  const count = 22 + row * 2 + (row < 3 ? 1 : 0);
-  for (let i = 0; i < count; i++) {
-    const fraction = (i + .5) / count;
-    const gap = (fraction > .33 ? .045 : 0) + (fraction > .67 ? .045 : 0);
-    const angle = -1.52 + fraction * 2.95 + gap;
-    const r = 3.35 + row * .45;
-    vertices.push({x:Math.sin(angle)*r,z:Math.cos(angle)*r+.45,a:angle});
-  }
-}
-vertices.sort((a,b)=>a.a-b.a || a.z-b.z);
-let model = {seats:[], selected:null, visible:[], mode:"Party", colours:{}};
+const programme = byId("programme");
+const card = byId("selection");
+const rows = 15;
+const innerRadius = 3.5;
+const rowSpacing = .46;
+const outerRadius = innerRadius + (rows - 1) * rowSpacing + .46;
+const sections = [
+  {name:"NDA", from:-1.53, to:-.16, direction:1},
+  {name:"Others", from:-.085, to:.085, direction:1},
+  {name:"INDIA", from:.16, to:1.53, direction:-1}
+];
+let model = {seats:[], selected:null, visible:[], mode:"Party", colours:{}, benches:[]};
+let benchMap = new Map(), layout = [], layoutKey = null, visible = new Set();
 let selected = null, hover = null, hits = [], drag = null;
-let orbit = reduceMotion ? 0 : -.68, targetOrbit = 0;
-let zoom = reduceMotion ? 1 : .7, targetZoom = 1;
-let tilt = reduceMotion ? .85 : .6, targetTilt = .88;
+let orbit = -.61, targetOrbit = 0, zoom = .72, targetZoom = 1;
+let tilt = .54, targetTilt = .94, panX = 0, panY = 0, targetPanX = 0, targetPanY = 0;
+let view = "whole";
 let frame = 0, width, height, scale, ratio, centerX, centerY, pulseUntil = 0;
+let theatre = false;
+
+function buildLayout(seats, benches) {
+  const slots = [];
+  for (const section of sections) {
+    const bloc = seats.filter(seat=>seat.alliance===section.name);
+    const pinned = benches.map(([id,row])=>({seat:bloc.find(seat=>seat.id===id),row})).filter(item=>item.seat);
+    const pinnedIds = new Set(pinned.map(item=>item.seat.id));
+    const queue = bloc.filter(seat=>!pinnedIds.has(seat.id));
+    const weights = Array.from({length:rows},(_,i)=>innerRadius + i * rowSpacing);
+    const total = weights.reduce((sum,w)=>sum+w,0);
+    let allotted = 0, weightUsed = 0;
+    for (let row = 0; row < rows; row++) {
+      weightUsed += weights[row];
+      const cumulative = Math.round(bloc.length * weightUsed / total);
+      const inRow = pinned.filter(item=>item.row===row+1).map(item=>item.seat);
+      const count = cumulative - allotted;
+      allotted = cumulative;
+      inRow.push(...queue.splice(0,count-inRow.length));
+      inRow.forEach((seat,i)=>{
+        let fraction = (i+.5)/inRow.length;
+        if (section.direction<0) fraction = 1-fraction;
+        const aisle = section.name==="Others" ? 0 : (fraction>.57 ? .055 : -.055);
+        const a = section.from + (section.to-section.from)*fraction + aisle;
+        const r = weights[row];
+        slots.push({seat,pose:{a,x:Math.sin(a)*r,z:Math.cos(a)*r+.48,level:row*.014}});
+      });
+    }
+  }
+  return slots;
+}
 function wake(){if(!frame) frame=requestAnimationFrame(draw);}
 function projection(x,y,z){
   const sin=Math.sin(orbit), cos=Math.cos(orbit);
@@ -78,14 +141,14 @@ function block(x,z,w,d,h,top,front,side){
   plane([[x-w,h,z-d],[x+w,h,z-d],[x+w,h,z+d],[x-w,h,z+d]],top,"#bd996d");
 }
 function chair(seat, pose, dim, time){
-  const {x,z,a}=pose; const [px,py,p,depth]=projection(x,0,z);
+  const {x,z,a,level}=pose; const [px,py,p,depth]=projection(x,level,z);
   const unit=scale*p; const active=selected===seat.id, over=hover===seat.id;
   const face = model.colours[model.mode==="Alliance"?seat.alliance:seat.party] || "#9aa88c";
   const lift=active ? (reduceMotion? .10 : .10+.035*Math.sin(time/110)) : 0;
   const fit=active||over?1.22:1;
   const w=.156*fit, d=.132*fit;
   function local(side,up,front){
-    return projection(x+side*Math.cos(a)+front*Math.sin(a), up+lift,
+    return projection(x+side*Math.cos(a)+front*Math.sin(a), up+lift+level,
                       z-side*Math.sin(a)+front*Math.cos(a));
   }
   context.globalAlpha=dim&&!active?.16:1;
@@ -100,6 +163,11 @@ function chair(seat, pose, dim, time){
   shape([local(-w,.105,-d),local(w,.105,-d),local(w,.105,d),local(-w,.105,d)],face,"#101c16");
   shape([local(-w,.09,d),local(w,.09,d),local(w,.28,d),local(-w,.28,d)],face,"#16251d");
   const high=local(0,.20,0);
+  if (benchMap.has(seat.id) && !dim && (view==="front" || active)) {
+    const point = local(0,.34,d);
+    context.beginPath();context.arc(point[0],point[1],Math.max(1.7,unit*.035),0,Math.PI*2);
+    context.fillStyle="#ffdc98";context.fill();
+  }
   context.beginPath();context.moveTo(...local(-w*.75,.26,d).slice(0,2));context.lineTo(...local(w*.75,.26,d).slice(0,2));
   context.strokeStyle="#fff7d67a";context.stroke();
   context.globalAlpha=1;
@@ -107,8 +175,12 @@ function chair(seat, pose, dim, time){
 }
 function draw(time){
   frame=0;
-  if(reduceMotion){orbit=targetOrbit;zoom=targetZoom;tilt=targetTilt;}
-  else{orbit+=(targetOrbit-orbit)*.11;zoom+=(targetZoom-zoom)*.11;tilt+=(targetTilt-tilt)*.11;}
+  const easing = reduceMotion ? 1 : .095;
+  orbit += (targetOrbit-orbit)*easing;
+  zoom += (targetZoom-zoom)*easing;
+  tilt += (targetTilt-tilt)*easing;
+  panX += (targetPanX-panX)*easing;
+  panY += (targetPanY-panY)*easing;
   const box=canvas.getBoundingClientRect();
   width=box.width;height=box.height;ratio=Math.min(devicePixelRatio||1,2);
   if(!width||!height)return;
@@ -116,36 +188,117 @@ function draw(time){
     canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
   }
   context.setTransform(ratio,0,0,ratio,0,0);
-  centerX=width*.5;centerY=height*.50;scale=Math.min(width/22.2,height/12.7)*zoom;
+  scale=Math.min(width/21.8,height/13.1)*zoom;
+  centerX=width*.5+panX*scale;centerY=height*.50+panY*scale;
   const lighting=context.createRadialGradient(centerX,height*.40,height*.05,centerX,height*.50,width*.63);
   lighting.addColorStop(0,"#3c5744");lighting.addColorStop(.6,"#17271f");lighting.addColorStop(1,"#0d1511");
   context.fillStyle=lighting;context.fillRect(0,0,width,height);
-  const carpet=[];
-  for(let i=0;i<=64;i++){
-    const a=-1.72+i*3.44/64;
-    carpet.push([Math.sin(a)*10.13,0,Math.cos(a)*10.13+.55]);
+  const arc = (r,h)=>Array.from({length:73},(_,i)=>{
+    const a=-1.60+i*3.20/72;
+    return [Math.sin(a)*r,h,Math.cos(a)*r+.48];
+  });
+  const lip = arc(outerRadius+1.0,.10);
+  plane([...lip,[5,.10,-2.45],[-5,.10,-2.45]],"#614931","#b19366");
+  const carpet = arc(outerRadius,0);
+  plane([...carpet,[4.4,0,-1.72],[-4.4,0,-1.72]],"#274435","#aa8d62");
+  for (let row=0;row<rows;row++) {
+    const r=innerRadius+row*rowSpacing;
+    const near=arc(r-.18,row*.014), far=arc(r+.18,row*.014);
+    plane([...near,...far.reverse()],row%2?"#304a3b":"#2a4134");
   }
-  carpet.push([4,0,-2.35],[-4,0,-2.35]);
-  plane(carpet,"#243e31","#967b53");
-  for(const a of [-.50,.50]){
-    plane([[0,0,.8],[Math.sin(a-.026)*9.9,0,Math.cos(a-.026)*9.9+.45],
-           [Math.sin(a+.026)*9.9,0,Math.cos(a+.026)*9.9+.45]],"#57725b");
+  for (const a of [-.116,.116]) {
+    plane([[Math.sin(a-.033)*2.8,0,Math.cos(a-.033)*2.8+.48],
+           [Math.sin(a-.033)*outerRadius,0,Math.cos(a-.033)*outerRadius+.48],
+           [Math.sin(a+.033)*outerRadius,0,Math.cos(a+.033)*outerRadius+.48],
+           [Math.sin(a+.033)*2.8,0,Math.cos(a+.033)*2.8+.48]],"#182e24");
   }
-  block(0,-.14,2.18,.69,.11,"#70523a","#382d25","#4a3a2d");
-  block(0,-.36,.83,.32,.46,"#b28b5e","#705039","#5e4231");
-  block(0,1.09,.82,.29,.28,"#9f7b53","#49392f","#60462f");
-  const [labelX,labelY]=projection(0,.63,-.57);
-  context.fillStyle="#f2d8ad";context.font="600 10px system-ui";context.textAlign="center";
-  context.fillText("SPEAKER’S DAIS",labelX,labelY-7);
-  const visible=new Set(model.visible);
+  block(0,-.38,2.05,.66,.15,"#8b6849","#382d25","#4a3a2d");
+  block(0,-.55,.81,.31,.49,"#bb9566","#705039","#5e4231");
+  block(0,-.89,.31,.09,.86,"#916745","#49362a","#5a4332");
+  block(0,1.12,.86,.30,.28,"#aa8458","#49392f","#60462f");
+  block(0,2.38,.43,.22,.23,"#947049","#543e31","#634733");
+  const [labelX,labelY]=projection(0,.93,-.84);
+  context.fillStyle="#f2d8ad";context.font="600 11px system-ui";context.textAlign="center";
+  context.fillText("SPEAKER’S DAIS",labelX,labelY-10);
+  if (view!=="focus" && width>560) {
+    for (const [x,label] of [[-4.77,"GOVERNMENT"],[4.77,"OPPOSITION"]]) {
+      const point=projection(x,.05,-.30);
+      context.fillText(label,point[0],point[1]);
+    }
+  }
   hits=[];
-  const order=model.seats.map((seat,i)=>({seat,pose:vertices[i]}));
-  order.sort((a,b)=>projection(a.pose.x,0,a.pose.z)[3]-projection(b.pose.x,0,b.pose.z)[3]);
+  const order = layout.map(item=>({...item,depth:projection(item.pose.x,0,item.pose.z)[3]}));
+  order.sort((a,b)=>a.depth-b.depth);
   order.forEach(({seat,pose})=>chair(seat,pose,!visible.has(seat.id),time));
-  if(Math.abs(zoom-targetZoom)+Math.abs(orbit-targetOrbit)+Math.abs(tilt-targetTilt)>.002 || (!reduceMotion&&time<pulseUntil))wake();
+  const movement = Math.abs(zoom-targetZoom)+Math.abs(orbit-targetOrbit)+Math.abs(tilt-targetTilt)
+                   +Math.abs(panX-targetPanX)+Math.abs(panY-targetPanY);
+  if(movement>.002 || (!reduceMotion&&time<pulseUntil))wake();
 }
+
+function showMember(seat){
+  card.hidden=!seat;
+  if(!seat)return;
+  const bench=benchMap.get(seat.id);
+  byId("member").textContent=bench?.[3] || seat.mp;
+  const location=bench ? [bench[1]===1?"Front bench":"Row "+bench[1],bench[2]?"Division "+bench[2]:""].filter(Boolean) : [];
+  byId("seatinfo").textContent=[seat.name,seat.party,...location].join(" · ");
+}
+
 function update(data){
-  model=data;selected=data.selected;wake();
+  model=data;
+  const benches=data.benches||[];
+  const key=data.seats.map(seat=>seat.id).join(",")+"|"+JSON.stringify(benches);
+  if(key!==layoutKey) {
+    layoutKey=key;
+    benchMap=new Map(benches.map(row=>[row[0],row]));
+    layout=buildLayout(data.seats,benches);
+    programme.replaceChildren();
+    const spotlight=[1,2,3,4,498,355,354];
+    for(const [id,row,division,name] of benches.filter(row=>spotlight.includes(row[2]))) {
+      const seat=data.seats.find(item=>item.id===id);
+      if(!seat)continue;
+      const button=document.createElement("button");
+      button.textContent=name;
+      button.dataset.seat=id;
+      button.onclick=()=>{focusSeat(id);selectSeat(seat);};
+      programme.append(button);
+    }
+  }
+  visible=new Set(data.visible);
+  for(const button of programme.children)button.disabled=!visible.has(button.dataset.seat);
+  selected=data.selected;
+  showMember(data.seats.find(seat=>seat.id===selected));
+  wake();
+}
+
+function camera(nextView) {
+  view=nextView;
+  targetOrbit=0;targetZoom=1;targetTilt=.94;targetPanX=0;targetPanY=0;
+  if (view==="front") {targetZoom=1.38;targetPanY=1.65;}
+  if (view==="overhead") {targetTilt=1.46;targetZoom=.94;}
+  programme.hidden=view!=="front"&&view!=="focus";
+  for(const [id,kind] of [["front","front"],["overhead","overhead"],["reset","whole"]]) {
+    byId(id).setAttribute("aria-pressed",String(view===kind || (id==="front"&&view==="focus")));
+  }
+  wake();
+}
+
+function focusSeat(id) {
+  const found=layout.find(item=>item.seat.id===id);
+  if(!found)return;
+  camera("focus");
+  targetZoom=1.92;
+  const {x,z}=found.pose;
+  const depth=z-4.65;
+  const perspective=1/(1-depth*.023);
+  targetPanX=-x*perspective;
+  targetPanY=-depth*Math.sin(targetTilt)*perspective;
+}
+
+function replay() {
+  camera("whole");
+  if (!reduceMotion) {orbit=-.71;zoom=.64;tilt=.47;panX=-.6;panY=.55;}
+  wake();
 }
 function pick(event){
   const rect=canvas.getBoundingClientRect();
@@ -158,7 +311,7 @@ function pick(event){
   },null)?.seat;
 }
 function selectSeat(seat){
-  selected=seat.id;pulseUntil=performance.now()+1000;wake();
+  selected=seat.id;pulseUntil=performance.now()+1000;showMember(seat);wake();
   if(embedded){byId("directory").value=seat.id;previewDetails(seat);}
   else send("streamlit:setComponentValue",{value:{id:seat.id,click:performance.now()},dataType:"json"});
 }
@@ -172,7 +325,7 @@ canvas.addEventListener("pointermove",e=>{
     drag.moved ||= Math.hypot(dx,dy)>5;
     if(drag.moved){
       targetOrbit=Math.max(-.88,Math.min(.88,drag.startOrbit+dx*.004));
-      targetTilt=Math.max(.45,Math.min(1.24,drag.startTilt+dy*.004));wake();
+      targetTilt=Math.max(.45,Math.min(1.48,drag.startTilt+dy*.004));wake();
       tip.hidden=true;
     }
     return;
@@ -184,12 +337,53 @@ canvas.addEventListener("pointermove",e=>{
 canvas.addEventListener("pointerup",e=>{if(drag&&!drag.moved){const seat=pick(e);if(seat)selectSeat(seat);}drag=null;});
 canvas.addEventListener("pointercancel",()=>{drag=null;});
 canvas.addEventListener("pointerleave",()=>{hover=null;tip.hidden=true;wake();});
-function adjust(amount){targetZoom=Math.min(2.1,Math.max(.62,targetZoom+amount));wake();}
+function adjust(amount){targetZoom=Math.min(2.65,Math.max(.62,targetZoom+amount));wake();}
 canvas.addEventListener("wheel",e=>{adjust(e.deltaY<0?.12:-.12);e.preventDefault();},{passive:false});
 byId("minus").onclick=()=>adjust(-.17);
 byId("plus").onclick=()=>adjust(.17);
-byId("reset").onclick=()=>{targetZoom=1;targetOrbit=0;targetTilt=.88;wake();};
-new ResizeObserver(()=>{if(!embedded)send("streamlit:setFrameHeight",{height:stage.offsetHeight+2});wake();}).observe(stage);
+byId("reset").onclick=()=>camera("whole");
+byId("front").onclick=()=>camera("front");
+byId("overhead").onclick=()=>camera("overhead");
+byId("replay").onclick=replay;
+function syncFullscreen() {
+  const expanded=Boolean(document.fullscreenElement)||theatre;
+  const button=byId("fullscreen");
+  button.textContent=expanded?"Exit full screen":"⛶ Full screen";
+  button.setAttribute("aria-pressed",String(expanded));
+  wake();
+}
+async function exitExpanded() {
+  if (document.fullscreenElement) await document.exitFullscreen();
+  theatre=false;
+  stage.classList.remove("theatre");
+  syncFullscreen();
+}
+byId("fullscreen").onclick=async ()=>{
+  if(document.fullscreenElement||theatre){await exitExpanded();return;}
+  try {
+    if(!stage.requestFullscreen)throw new Error("Fullscreen unavailable");
+    await stage.requestFullscreen();
+  } catch {
+    theatre=true;
+    stage.style.setProperty("--theatre-height",Math.max(600,Math.min(1050,screen.availHeight*.88))+"px");
+    stage.classList.add("theatre");
+    syncFullscreen();
+  }
+};
+document.addEventListener("fullscreenchange",syncFullscreen);
+byId("profile").onclick=async ()=>{
+  await exitExpanded();
+  if(embedded){byId("detail").scrollIntoView({block:"center"});return;}
+  try {
+    const profile = parent.document.getElementById("mp-profile");
+    if(profile){profile.scrollIntoView({block:"start"});return;}
+  } catch {}
+  if(selected)send("streamlit:setComponentValue",{value:{id:selected,click:performance.now()},dataType:"json"});
+};
+new ResizeObserver(()=>{
+  if(!embedded&&!document.fullscreenElement)send("streamlit:setFrameHeight",{height:stage.offsetHeight+2});
+  wake();
+}).observe(stage);
 function previewDetails(seat){
   const detail=byId("detail");
   detail.replaceChildren();
@@ -211,9 +405,11 @@ if(embedded){
   byId("mode").onchange=()=>update({...model,selected,mode:byId("mode").value});
   byId("detail").textContent="Select a chair to open the 2024 election profile.";
   update(embedded);
+  replay();
 } else {
   window.addEventListener("message",event=>{if(event.source===parent&&event.data?.type==="streamlit:render")update(event.data.args);});
   send("streamlit:componentReady",{apiVersion:1});
+  replay();
 }
 </script>
 </body>
