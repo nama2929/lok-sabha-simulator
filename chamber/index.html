@@ -406,7 +406,7 @@ function renderBallot(){
   citation(divisionMotion==="apr"?"Read April proceedings":"Read Lok Sabha proceedings",
     divisionMotion==="apr"?DELIMITATION.april:DELIMITATION.bulletin,sources);
   if(divisionMotion!=="dec-final")return;
-  node("p","One abstention was also reported. The official bulletin publishes totals. Coloured chairs mark 21 named cases from public statements and reporting checked on 2 Dec 2026. Grey means individual evidence unavailable.");
+  node("p","One abstention was also reported. The official bulletin publishes totals. Coloured chairs mark "+DELIMITATION.members.length+" sourced cases, checked on 2 Dec 2026. Grey means individual evidence unavailable.");
   choose("Highlight reported member status",[["all","All reported statuses"],...Object.entries(DELIMITATION.categories).map(([id,item])=>[id,item.label])],
     divisionCategory,value=>{divisionCategory=value;renderDivision();refreshSelected();});
   const disclosure=node("details");disclosure.open=true;
@@ -427,6 +427,8 @@ function renderParties(){
   const sources=node("p");
   citation("Read party reporting",DELIMITATION.reports.indianExpress,sources);
   citation(" · Read vote analysis",DELIMITATION.reports.newslaundry,sources);
+  const wiki=node("p","Wikipedia’s party-by-party table is a secondary compilation. Its rows do not reconcile with the official vote totals, and some named claims conflict with later reports.");
+  citation(" See the Wikipedia table",DELIMITATION.wikipedia,wiki);
 }
 function renderImpact(){
   node("p","17 April · The earlier constitutional amendment fell short. 30 November · The revised package was introduced. 1 December · Lok Sabha passed the revised bills.");

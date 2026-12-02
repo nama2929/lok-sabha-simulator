@@ -3,12 +3,19 @@
 const DELIMITATION = {
   bulletin: "https://sansad.in/getFile/dms/fetch/27a169a4-bd59-4fcf-b923-4731ba0cc0c8?source=dsp2#page=20",
   bill: "https://egazette.gov.in/WriteReadData/2026/278320.pdf#page=15",
+  wikipedia: "https://en.wikipedia.org/wiki/Constitution_(132nd_Amendment)_Bill,_2026#Voting_in_Lok_Sabha",
   analysis: "https://prsindia.org/billtrack/the-delimitation-second-bill-2026",
   april: "https://sansad.in/getFile/dms/fetch/2cfd4bea-adce-4e3a-b179-f0f85e425dd5?source=dsp2#page=6",
   reports: {
     indianExpress: "https://indianexpress.com/article/political-pulse/delimitation-women-quota-rollout-bill-two-thirds-support-lok-sabha-10987150/",
     kale: "https://indianexpress.com/article/india/amar-kale-lone-ncp-sp-mp-delimitation-bill-vote-10987831/",
     tmc: "https://indianexpress.com/article/political-pulse/mahua-moitra-2-traitors-tmc-kirti-azad-voted-bjp-sajda-ahmed-abstained-delimitation-bill-10987159/",
+    article100: "https://eparlib.sansad.in/bitstream/123456789/48/1/Constitution_of_India.pdf#page=74",
+    srinagar: "https://egazette.gov.in/WriteReadData/2026/277717.pdf#page=2",
+    shillong: "https://egazette.gov.in/WriteReadData/2026/270380.pdf#page=2",
+    shillongBypoll: "https://meghalayamonitor.com/petition-filed-in-hc-to-hold-bypoll-to-shillong-ls-seat/",
+    basirhat: "https://egazette.gov.in/WriteReadData/2024/257633.pdf#page=1",
+    deferredBypolls: "https://www.newindianexpress.com/amp/story/states/west-bengal/2026/Sep/08/sir-court-case-hold-up-two-by-polls-in-west-bengal-and-meghalaya-eci-officials",
     htlok: "https://www.hindustantimes.com/india-news/3-mamata-banerjee-camp-tmc-mps-did-not-vote-1-voted-in-favour-of-delimitation-linked-bills-101796182007340.html",
     htsp: "https://www.hindustantimes.com/cities/lucknow-news/two-sp-mps-miss-delimitation-vote-party-calls-them-traitors-101796153148789.html",
     rjd: "https://indianexpress.com/article/political-pulse/rjd-delimitation-vote-tejashwi-prasad-lalu-family-rohini-acharya-10987307/",
@@ -31,6 +38,7 @@ const DELIMITATION = {
     absent: {label:"Reported absent",colour:"#e9c179"},
     walkout: {label:"Reported walkout",colour:"#d5a1ee"},
     suspended: {label:"Reported suspended",colour:"#a8acf8"},
+    chair: {label:"Presiding Speaker",colour:"#cad88c"},
     vacancy: {label:"Vacancy",colour:"#8fa9b8"}
   },
   members: [
@@ -54,6 +62,10 @@ const DELIMITATION = {
     ["Punjab-3","Amritpal Singh","absent","Reported unavailable to vote while in custody.","ndtv"],
     ["Telangana-9","Asaduddin Owaisi","walkout","Reported to have announced a walkout. The reported formal abstention is unattributed here.","ndtv","newslaundry"],
     ["West_Bengal-27","Kalyan Banerjee","suspended","Reported suspended and unable to participate.","htlok","ndtv"],
+    ["Rajasthan-24","Om Birla","chair","Birla presided. Article 100(1) provides for a casting vote in the event of a tie. No casting vote was needed.","article100"],
+    ["Jammu_&_Kashmir-2","Srinagar","vacancy","The Secretariat notified that Aga Syed Ruhullah Mehdi’s resignation was effective from 3 November 2026.","srinagar"],
+    ["Meghalaya-1","Shillong","vacancy","The Gazette declared the seat vacant on Ricky Andrew J. Syngkon’s death. The by-election was still pending on 30 November.","shillong","shillongBypoll"],
+    ["West_Bengal-18","Basirhat","vacancy","The Gazette declared the seat vacant after SK Nurul Islam’s death. The by-election was subsequently deferred.","basirhat","deferredBypolls"],
     ["West_Bengal-30","Tamluk","vacancy","The seat’s 2024 winner, Abhijit Gangopadhyay, had died by the time of the vote.","newslaundry"]
   ],
   motions: [
